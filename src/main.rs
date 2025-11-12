@@ -1,4 +1,4 @@
-use std::{fmt::format, io::{BufRead, BufReader, Read, Write}};
+use std::{fmt::format, io::{BufRead, BufReader, Read, Write}, net::TcpStream};
 #[allow(unused_imports)]
 use std::net::TcpListener;
 
@@ -13,9 +13,19 @@ fn main() {
     for stream in listener.incoming() {
         match stream {
             Ok(mut _stream) => {
-                println!("accepted new connection");
+                std::thread::spawn(|| handle_connection(_stream));
+            }
+            Err(e) => {
+                println!("error: {}", e);
+            }
+        }
+    }
+}
+
+fn handle_connection(mut stream:TcpStream){
+    println!("accepted new connection");
                 let mut buffer = [0; 1024];
-                let bytes_read = _stream.read(&mut buffer).unwrap();
+                let bytes_read = stream.read(&mut buffer).unwrap();
                 let req = String::from_utf8_lossy(&buffer[..bytes_read]);
                 println!("{}",req);
                 let mut lines = req.lines();
@@ -41,7 +51,7 @@ fn main() {
                 };
                 
                 // println!("req: {}",req);
-                 let steams =  _stream.write_all(status_lines.as_bytes());
+                 let steams =  stream.write_all(status_lines.as_bytes());
                  match steams {
                     Ok(_) => {
                         println!("response sent");
@@ -50,10 +60,4 @@ fn main() {
                         println!("error: {}", e);
                     }
                  }
-            }
-            Err(e) => {
-                println!("error: {}", e);
-            }
-        }
-    }
 }
