@@ -26,6 +26,7 @@ fn main() {
                 let method = parts[0];
                 let path = parts[1];
                 let line2 = lines.nth(2).unwrap();
+                println!("{}", line2);
                 let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
                 let agent = parts2[1];
                 println!("{}",agent);
