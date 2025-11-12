@@ -1,4 +1,4 @@
-use std::{fs, io::{BufRead, BufReader, Read, Write}, net::TcpStream};
+use std::{env, fs::{self, read}, io::{BufRead, BufReader, Read, Write}, net::TcpStream};
 #[allow(unused_imports)]
 use std::net::TcpListener;
 
@@ -41,9 +41,10 @@ fn handle_connection(mut stream:TcpStream){
                     let res = msg.to_string();
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res)
                 } else if method == "GET" && path.starts_with("/files/") {
+                    let path = env::var("directory").unwrap();
                     let msg = &path["/files/".len()..];
                     let filename = msg.to_string();
-                    let mut file = fs::File::open(format!("/{}",filename)).unwrap();
+                    let mut file = fs::File::open(format!("{}{}",path,filename)).unwrap();
                     let mut buffer = [0; 1024];
                     let content = file.read(&mut buffer[..]).unwrap();
                     format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n{:?}",content,&buffer[..content])
