@@ -43,7 +43,7 @@ fn handle_connection(mut stream:TcpStream){
                 } else if method == "GET" && path.starts_with("/files/") {
                     let msg = &path["/files/".len()..];
                     let filename = msg.to_string();
-                    let mut file = fs::File::open(format!("/tmp/{}",filename)).unwrap();
+                    let mut file = fs::File::open(format!("{}",filename)).unwrap();
                     let mut buffer = [0; 1024];
                     let content = file.read(&mut buffer[..]).unwrap();
                     format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n{:?}",content,&buffer[..content])
