@@ -25,11 +25,7 @@ fn main() {
                 let parts: Vec<&str> = line.split_ascii_whitespace().collect();
                 let method = parts[0];
                 let path = parts[1];
-                let line2 = lines.nth(1).unwrap();
-                println!("{}", line2);
-                let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
-                let agent = parts2[1];
-                println!("{}",agent);
+                
                 let status_lines = if method=="GET" && path=="/" {
                     format!("HTTP/1.1 200 OK\r\n\r\n")
                 } else if method == "GET" && path.starts_with("/echo/") {
@@ -37,6 +33,10 @@ fn main() {
                     let res = msg.to_string();
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res)
                 } else if method == "GET" && path =="/user-agent" {
+                    let line2 = lines.nth(1).unwrap();
+                println!("{}", line2);
+                let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
+                let agent = parts2[1];
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
                 } else {
                     format!("HTTP/1.1 404 Not Found\r\n\r\n")
