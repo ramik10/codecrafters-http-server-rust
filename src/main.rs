@@ -1,6 +1,8 @@
-use std::io::Write;
+use std::io::{BufRead, BufReader, Read, Write};
 #[allow(unused_imports)]
 use std::net::TcpListener;
+
+use bytes::buf;
 
 fn main() {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -14,7 +16,14 @@ fn main() {
         match stream {
             Ok(mut _stream) => {
                 println!("accepted new connection");
-                let response = "HTTP/1.1 200 OK\r\n\r\n";
+                let reader = BufReader::new(&_stream);
+                let req = reader.lines().next().unwrap().unwrap();
+                let status_lines = match &req[..] {
+                    "GET / HTTP/1.1" => "HTTP/1.1 200 OK",
+                    _ => "HTTP/1.1 404 Not Found",
+                };
+                // println!("req: {}",req);
+                let response = format!("{status_lines}\r\n\r\n");
                  let steams =  _stream.write_all(response.as_bytes());
                  match steams {
                     Ok(_) => {
