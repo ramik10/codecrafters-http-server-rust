@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Read, Write};
+use std::{fmt::format, io::{BufRead, BufReader, Read, Write}};
 #[allow(unused_imports)]
 use std::net::TcpListener;
 
@@ -16,17 +16,27 @@ fn main() {
         match stream {
             Ok(mut _stream) => {
                 println!("accepted new connection");
-                let reader = BufReader::new(&_stream);
-                let req = reader.lines().next().unwrap().unwrap();
-                let mut parts = req.split_ascii_whitespace();
-                let method = parts.next().unwrap();
-                let path = parts.next().unwrap();
+                let mut buffer = [0; 1024];
+                let bytes_read = _stream.read(&mut buffer).unwrap();
+                let req = String::from_utf8_lossy(&buffer[..bytes_read]);
+                println!("{}",req);
+                let mut lines = req.lines();
+                let line = lines.next().unwrap();
+                let parts: Vec<&str> = line.split_ascii_whitespace().collect();
+                let method = parts[0];
+                let path = parts[1];
+                let line2 = lines.nth(2).unwrap();
+                let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
+                let agent = parts2[1];
+                println!("{}",agent);
                 let status_lines = if method=="GET" && path=="/" {
                     format!("HTTP/1.1 200 OK\r\n\r\n")
                 } else if method == "GET" && path.starts_with("/echo/") {
                     let msg = &path["/echo/".len()..];
                     let res = msg.to_string();
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res)
+                } else if method == "GET" && path.starts_with("/user-agent/") {
+                    format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
                 } else {
                     format!("HTTP/1.1 404 Not Found\r\n\r\n")
                 };
