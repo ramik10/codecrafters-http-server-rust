@@ -18,13 +18,21 @@ fn main() {
                 println!("accepted new connection");
                 let reader = BufReader::new(&_stream);
                 let req = reader.lines().next().unwrap().unwrap();
-                let status_lines = match &req[..] {
-                    "GET / HTTP/1.1" => "HTTP/1.1 200 OK",
-                    _ => "HTTP/1.1 404 Not Found",
+                let mut parts = req.split_ascii_whitespace();
+                let method = parts.next().unwrap();
+                let path = parts.next().unwrap();
+                let status_lines = if method=="GET" && path=="/" {
+                    format!("HTTP/1.1 200 OK\r\n\r\n")
+                } else if method == "GET" && path.starts_with("/echo/") {
+                    let msg = &path["/echo/".len()..];
+                    let res = msg.to_string();
+                    format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res)
+                } else {
+                    format!("HTTP/1.1 404 Not Found\r\n\r\n")
                 };
+                
                 // println!("req: {}",req);
-                let response = format!("{status_lines}\r\n\r\n");
-                 let steams =  _stream.write_all(response.as_bytes());
+                 let steams =  _stream.write_all(status_lines.as_bytes());
                  match steams {
                     Ok(_) => {
                         println!("response sent");
