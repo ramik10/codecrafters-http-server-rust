@@ -36,7 +36,7 @@ fn main() {
                     let msg = &path["/echo/".len()..];
                     let res = msg.to_string();
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res)
-                } else if method == "GET" && path.starts_with("/user-agent/") {
+                } else if method == "GET" && path.starts_with("/user-agent") {
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
                 } else {
                     format!("HTTP/1.1 404 Not Found\r\n\r\n")
