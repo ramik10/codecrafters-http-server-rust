@@ -1,4 +1,4 @@
-use std::{fmt::format, io::{BufRead, BufReader, Read, Write}, net::TcpStream};
+use std::{fs, io::{BufRead, BufReader, Read, Write}, net::TcpStream};
 #[allow(unused_imports)]
 use std::net::TcpListener;
 
@@ -12,8 +12,8 @@ fn main() {
     
     for stream in listener.incoming() {
         match stream {
-            Ok(mut _stream) => {
-                std::thread::spawn(|| handle_connection(_stream));
+            Ok(_stream) => {
+                std::thread::spawn( move|| handle_connection(_stream));
             }
             Err(e) => {
                 println!("error: {}", e);
@@ -40,6 +40,13 @@ fn handle_connection(mut stream:TcpStream){
                     let msg = &path["/echo/".len()..];
                     let res = msg.to_string();
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res)
+                } else if method == "GET" && path.starts_with("/files/") {
+                    let msg = &path["/files/".len()..];
+                    let filename = msg.to_string();
+                    let mut file = fs::File::open(format!("/tmp/{}",filename)).unwrap();
+                    let mut buffer = [0; 1024];
+                    let content = file.read(&mut buffer[..]).unwrap();
+                    format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n{:?}",content,&buffer[..content])
                 } else if method == "GET" && path =="/user-agent" {
                     let line2 = lines.nth(1).unwrap();
                 println!("{}", line2);
