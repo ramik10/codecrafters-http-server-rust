@@ -1,6 +1,8 @@
 use std::{env, fs::{self, read}, io::{BufRead, BufReader, Read, Write}, net::TcpStream, str};
 #[allow(unused_imports)]
 use std::net::TcpListener;
+use flate2::Compression;
+use flate2::write::GzEncoder;
 
 fn main() {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -39,28 +41,32 @@ fn handle_connection(mut stream:TcpStream){
                 } else if method == "GET" && path.starts_with("/echo/") {
                     let msg = &path["/echo/".len()..];
                     let res = msg.to_string();
-                    let mut status_line= String::new();
                     let line2 = lines.nth(1);
-                    match line2 {
-                        Some(line)=>{
-                            println!("checking line: {}", line);
-                            let parts: Vec<&str> = line.split_ascii_whitespace().collect();
-                            if parts.len()> 0{
-                            if parts.contains(&"gzip,") || parts.contains(&"gzip") {
-                                status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
-                            } else {
-                                status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
-
-                            }} else{
-                                status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
-
-                            }
-                        }
-                        None =>{
-                            status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
-                        }
+                    let mut should_gzip = false;
+                    
+                    if let Some(line) = line2 {
+                        println!("checking line: {}", line);
+                        let parts: Vec<&str> = line.split_ascii_whitespace().collect();
+                        should_gzip = parts.contains(&"gzip,") || parts.contains(&"gzip");
                     }
-                    status_line
+                    
+                    if should_gzip {
+                        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+                        encoder.write_all(res.as_bytes()).unwrap();
+                        let compressed_data = encoder.finish().unwrap();
+                        
+                        let headers = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\n\r\n",
+                            compressed_data.len()
+                        );
+                        
+                        stream.write_all(headers.as_bytes()).unwrap();
+                        stream.write_all(&compressed_data).unwrap();
+                        
+                        String::new()
+                    } else {
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}", res.len(), res)
+                    }
                 } else if method == "GET" && path.starts_with("/files/") {
                     let argv = env::args().collect::<Vec<String>>();
                     let dir = argv[2].clone();
@@ -129,14 +135,17 @@ fn handle_connection(mut stream:TcpStream){
                     format!("HTTP/1.1 404 Not Found\r\n\r\n")
                 };
                 
-                // println!("req: {}",req);
-                 let steams =  stream.write_all(status_lines.as_bytes());
-                 match steams {
-                    Ok(_) => {
-                        println!("response sent");
+                if !status_lines.is_empty() {
+                    let steams = stream.write_all(status_lines.as_bytes());
+                    match steams {
+                        Ok(_) => {
+                            println!("response sent");
+                        }
+                        Err(e) => {
+                            println!("error: {}", e);
+                        }
                     }
-                    Err(e) => {
-                        println!("error: {}", e);
-                    }
-                 }
+                } else {
+                    println!("response sent (gzip)");
+                }
 }
