@@ -45,10 +45,14 @@ fn handle_connection(mut stream:TcpStream){
                         Some(line)=>{
                             println!("checking line: {}", line);
                             let parts: Vec<&str> = line.split_ascii_whitespace().collect();
+                            if (parts.len()>= 0){
                             let enoding = parts[1];
                             if enoding=="gzip" {
                                 status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
                             } else {
+                                status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
+
+                            }} else{
                                 status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
 
                             }
