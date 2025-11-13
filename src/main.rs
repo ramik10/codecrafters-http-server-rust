@@ -86,7 +86,8 @@ fn handle_connection(mut stream:TcpStream){
                                      }
                                  }
                                }
-                               Err(_e)=>{
+                               Err(e)=>{
+                                println!("{}",e);
                                 status_line =  format!("HTTP/1.1 500 dir error\r\n\r\n");
                                }
                            }
