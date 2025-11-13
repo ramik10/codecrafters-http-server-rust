@@ -160,6 +160,7 @@ fn handle_connection(mut stream:TcpStream){
                     println!("{}", line2);
                     let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
                     let agent = parts2[1];
+                    println!("agent: {}",agent);
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
                 } else {
                     format!("HTTP/1.1 404 Not Found\r\n\r\n")
