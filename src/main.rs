@@ -77,16 +77,11 @@ fn handle_connection(mut stream:TcpStream){
                         };
                         
                         let headers = 
-                        if close_connection==true{
-                            format!(
-                                "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                                compressed_data.len()
-                            )
-                        } else{
+                        
                         format!(
                             "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\n\r\n",
                             compressed_data.len()
-                        )};
+                        );
                         
                         if stream.write_all(headers.as_bytes()).is_err() {
                             return;
@@ -94,7 +89,7 @@ fn handle_connection(mut stream:TcpStream){
                         if stream.write_all(&compressed_data).is_err() {
                             return;
                         }
-                        if stream.write_all(format!("Connection: close").as_bytes()).is_err(){
+                        if stream.write_all(format!("Connection: close").as_bytes()).is_err() {
                             return;
                         }
                         if stream.flush().is_err() {
@@ -103,12 +98,7 @@ fn handle_connection(mut stream:TcpStream){
                         
                         String::new()
                     } else {
-                        if close_connection==true{
-                            format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", res.len(), res)
-
-                        } else {
-                            format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}", res.len(), res)
-                        }
+                        format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}", res.len(), res)
                     }
                 } else if method == "GET" && path.starts_with("/files/") {
                     let argv = env::args().collect::<Vec<String>>();
@@ -124,12 +114,8 @@ fn handle_connection(mut stream:TcpStream){
                     match content {
                         Ok(_content)=>{
                             let text = str::from_utf8(&_content).unwrap();
-                          if close_connection==true{  
-                        line = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",_content.len(),text);
-                          } else {
-                            line = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n{}",_content.len(),text);
-
-                          }
+                        line = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n{}",_content.len(),text);
+                        
                         }
                         Err(e)=>{
                            line =  format!("HTTP/1.1 404 Not Found\r\n\r\n");
@@ -172,12 +158,7 @@ fn handle_connection(mut stream:TcpStream){
                     println!("{}", line2);
                     let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
                     let agent = parts2[1];
-                    if close_connection==true{
-                    format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",agent.len(),agent)
-                    } else {
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
-                        
-                    }
                 } else {
                     format!("HTTP/1.1 404 Not Found\r\n\r\n")
                 };
@@ -185,6 +166,9 @@ fn handle_connection(mut stream:TcpStream){
                 if !status_lines.is_empty() {
                     match stream.write_all(status_lines.as_bytes()) {
                         Ok(_) => {
+                            if stream.write_all(format!("Connection: close").as_bytes()).is_err() {
+                                return;
+                            }
                             stream.flush().unwrap();
                             println!("response sent");
                         }
