@@ -72,7 +72,7 @@ fn handle_connection(mut stream:TcpStream){
                     let mut status_line= String::new();
                     match line3 {
                         Some(line)=>{
-                           let created =  fs::create_dir(&dir);
+                           let created =  fs::create_dir_all(&dir);
                            match created {
                                Ok(_)=>{
                                  let create_path = format!("{}{}", &dir,filename);
