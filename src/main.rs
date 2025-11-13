@@ -26,12 +26,30 @@ fn main() {
 
 fn handle_connection(mut stream:TcpStream){
     println!("accepted new connection");
+    loop {      
+                let mut close_connection = false;
                 let mut buffer = [0; 1024];
-                let bytes_read = stream.read(&mut buffer).unwrap();
+                let bytes_read = match stream.read(&mut buffer) {
+                    Ok(0) => {
+                        // Connection closed by client
+                        return;
+                    }
+                    Ok(n) => n,
+                    Err(e) => {
+                        println!("error reading from stream: {}", e);
+                        return;
+                    }
+                };
                 let req = String::from_utf8_lossy(&buffer[..bytes_read]);
                 println!("{}",req);
                 let mut lines = req.lines();
-                let line = lines.next().unwrap();
+                let temp_lines: Vec<&str> = lines.collect();
+                for temp_line in &temp_lines{
+                    if temp_line.contains(&"Connection: close"){
+                        close_connection=true;
+                    }
+                }
+                let line = &temp_lines[0];
                 let parts: Vec<&str> = line.split_ascii_whitespace().collect();
                 let method = parts[0];
                 let path = parts[1];
@@ -41,27 +59,37 @@ fn handle_connection(mut stream:TcpStream){
                 } else if method == "GET" && path.starts_with("/echo/") {
                     let msg = &path["/echo/".len()..];
                     let res = msg.to_string();
-                    let line2 = lines.nth(1);
+                    let line2 = temp_lines[2];
                     let mut should_gzip = false;
+                    println!("checking line: {}", line2);
+                    let parts: Vec<&str> = line2.split_ascii_whitespace().collect();
+                    should_gzip = parts.contains(&"gzip,") || parts.contains(&"gzip");
                     
-                    if let Some(line) = line2 {
-                        println!("checking line: {}", line);
-                        let parts: Vec<&str> = line.split_ascii_whitespace().collect();
-                        should_gzip = parts.contains(&"gzip,") || parts.contains(&"gzip");
-                    }
                     
                     if should_gzip {
                         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-                        encoder.write_all(res.as_bytes()).unwrap();
-                        let compressed_data = encoder.finish().unwrap();
+                        if encoder.write_all(res.as_bytes()).is_err() {
+                            return;
+                        }
+                        let compressed_data = match encoder.finish() {
+                            Ok(data) => data,
+                            Err(_) => return,
+                        };
                         
                         let headers = format!(
                             "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\n\r\n",
                             compressed_data.len()
                         );
                         
-                        stream.write_all(headers.as_bytes()).unwrap();
-                        stream.write_all(&compressed_data).unwrap();
+                        if stream.write_all(headers.as_bytes()).is_err() {
+                            return;
+                        }
+                        if stream.write_all(&compressed_data).is_err() {
+                            return;
+                        }
+                        if stream.flush().is_err() {
+                            return;
+                        }
                         
                         String::new()
                     } else {
@@ -95,15 +123,14 @@ fn handle_connection(mut stream:TcpStream){
                     println!("{}",dir);
                     let msg = &path["/files/".len()..];
                     let filename = msg.to_string();
-                    let line3 = lines.nth(4);
                     let mut status_line= String::new();
-                    match line3 {
-                        Some(line)=>{
+                    if temp_lines.len()>5 {
+                        let line3 = temp_lines[5];
                            let created =  fs::create_dir_all(&dir);
                            match created {
                                Ok(_)=>{
                                  let create_path = format!("{}{}", &dir,filename);
-                                 let creation = fs::write(create_path, line);
+                                 let creation = fs::write(create_path, line3);
                                  match creation {
                                      Ok(_)=>{
                                         status_line =format!("HTTP/1.1 201 Created\r\n\r\n");
@@ -119,14 +146,10 @@ fn handle_connection(mut stream:TcpStream){
                                }
                            }
                         }
-                        None =>{
-
-                        }
-                    }
                     println!("{status_line}");
                     status_line
                 } else if method == "GET" && path =="/user-agent" {
-                    let line2 = lines.nth(1).unwrap();
+                    let line2 = temp_lines[2];
                     println!("{}", line2);
                     let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
                     let agent = parts2[1];
@@ -136,9 +159,9 @@ fn handle_connection(mut stream:TcpStream){
                 };
                 
                 if !status_lines.is_empty() {
-                    let steams = stream.write_all(status_lines.as_bytes());
-                    match steams {
+                    match stream.write_all(status_lines.as_bytes()) {
                         Ok(_) => {
+                            stream.flush().unwrap();
                             println!("response sent");
                         }
                         Err(e) => {
@@ -148,4 +171,8 @@ fn handle_connection(mut stream:TcpStream){
                 } else {
                     println!("response sent (gzip)");
                 }
+                if close_connection==true{
+                    break;
+                }
+            }
 }
