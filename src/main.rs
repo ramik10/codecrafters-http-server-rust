@@ -43,7 +43,7 @@ fn handle_connection(mut stream:TcpStream){
                     let line2 = lines.nth(1);
                     match line2 {
                         Some(line)=>{
-                            println!("{}", line);
+                            println!("checking line: {}", line);
                             let parts: Vec<&str> = line.split_ascii_whitespace().collect();
                             let enoding = parts[1];
                             if enoding=="gzip" {
