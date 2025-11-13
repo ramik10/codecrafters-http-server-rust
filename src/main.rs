@@ -82,12 +82,12 @@ fn handle_connection(mut stream:TcpStream){
                                         status_line =format!("HTTP/1.1 201 Created\r\n\r\n");
                                      }
                                      Err(_e)=>{
-                                        status_line =  format!("HTTP/1.1 500 server error\r\n\r\n");
+                                        status_line =  format!("HTTP/1.1 500 file creation error\r\n\r\n");
                                      }
                                  }
                                }
                                Err(_e)=>{
-                                status_line =  format!("HTTP/1.1 500 server error\r\n\r\n");
+                                status_line =  format!("HTTP/1.1 500 dir error\r\n\r\n");
                                }
                            }
                         }
@@ -95,6 +95,7 @@ fn handle_connection(mut stream:TcpStream){
 
                         }
                     }
+                    println!("{status_line}");
                     status_line
                 } else if method == "GET" && path =="/user-agent" {
                     let line2 = lines.nth(1).unwrap();
