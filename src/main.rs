@@ -40,7 +40,7 @@ fn handle_connection(mut stream:TcpStream){
                     let msg = &path["/echo/".len()..];
                     let res = msg.to_string();
                     let mut status_line= String::new();
-                    let line2 = lines.nth(1);
+                    let line2 = lines.nth(2);
                     match line2 {
                         Some(line)=>{
                             println!("checking line: {}", line);
