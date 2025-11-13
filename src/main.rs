@@ -68,7 +68,7 @@ fn handle_connection(mut stream:TcpStream){
                     println!("{}",dir);
                     let msg = &path["/files/".len()..];
                     let filename = msg.to_string();
-                    let line3 = lines.nth(2);
+                    let line3 = lines.nth(3);
                     let mut status_line= String::new();
                     match line3 {
                         Some(line)=>{
