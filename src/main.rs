@@ -62,11 +62,45 @@ fn handle_connection(mut stream:TcpStream){
                         }
                     };
                     line
+                } else if method == "POST" && path.starts_with("/files/") {
+                    let argv = env::args().collect::<Vec<String>>();
+                    let dir = argv[2].clone();
+                    println!("{}",dir);
+                    let msg = &path["/files/".len()..];
+                    let filename = msg.to_string();
+                    let line3 = lines.nth(1);
+                    let mut status_line= String::new();
+                    match line3 {
+                        Some(line)=>{
+                           let created =  fs::create_dir(&dir);
+                           match created {
+                               Ok(_)=>{
+                                 let create_path = format!("{}{}", &dir,filename);
+                                 let creation = fs::write(create_path, line);
+                                 match creation {
+                                     Ok(_)=>{
+                                        status_line =format!("HTTP/1.1 201 Created\r\n\r\n");
+                                     }
+                                     Err(_e)=>{
+                                        status_line =  format!("HTTP/1.1 500 server error\r\n\r\n");
+                                     }
+                                 }
+                               }
+                               Err(_e)=>{
+                                status_line =  format!("HTTP/1.1 500 server error\r\n\r\n");
+                               }
+                           }
+                        }
+                        None =>{
+
+                        }
+                    }
+                    status_line
                 } else if method == "GET" && path =="/user-agent" {
                     let line2 = lines.nth(1).unwrap();
-                println!("{}", line2);
-                let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
-                let agent = parts2[1];
+                    println!("{}", line2);
+                    let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
+                    let agent = parts2[1];
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
                 } else {
                     format!("HTTP/1.1 404 Not Found\r\n\r\n")
