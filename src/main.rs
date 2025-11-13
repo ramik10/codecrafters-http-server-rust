@@ -89,11 +89,12 @@ fn handle_connection(mut stream:TcpStream){
                         if stream.write_all(&compressed_data).is_err() {
                             return;
                         }
-                        
-                        if stream.flush().is_err() {
-                            return;
+                        if close_connection==true{
+                            if stream.write_all(format!("Connection: close").as_bytes()).is_err() {
+                                return;
+                            }
                         }
-                        if stream.write_all(format!("Connection: close").as_bytes()).is_err() {
+                        if stream.flush().is_err() {
                             return;
                         }
                         
@@ -167,10 +168,12 @@ fn handle_connection(mut stream:TcpStream){
                 if !status_lines.is_empty() {
                     match stream.write_all(status_lines.as_bytes()) {
                         Ok(_) => {
-                            stream.flush().unwrap();
-                            if stream.write_all(format!("Connection: close").as_bytes()).is_err() {
-                                return;
+                            if close_connection==true{
+                                if stream.write_all(format!("Connection: close").as_bytes()).is_err() {
+                                    return;
+                                }
                             }
+                            stream.flush().unwrap();
                            
                             println!("response sent");
                         }
