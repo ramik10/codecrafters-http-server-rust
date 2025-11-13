@@ -94,6 +94,9 @@ fn handle_connection(mut stream:TcpStream){
                         if stream.write_all(&compressed_data).is_err() {
                             return;
                         }
+                        if stream.write_all(format!("Connection: close").as_bytes()).is_err(){
+                            return;
+                        }
                         if stream.flush().is_err() {
                             return;
                         }
