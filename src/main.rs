@@ -39,7 +39,24 @@ fn handle_connection(mut stream:TcpStream){
                 } else if method == "GET" && path.starts_with("/echo/") {
                     let msg = &path["/echo/".len()..];
                     let res = msg.to_string();
-                    format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res)
+                    let mut status_line= String::new();
+                    let line2 = lines.nth(1);
+                    match line2 {
+                        Some(line)=>{
+                            let parts: Vec<&str> = line.split_ascii_whitespace().collect();
+                            let enoding = parts[1];
+                            if enoding=="gzip" {
+                                status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
+                            } else {
+                                status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
+
+                            }
+                        }
+                        None =>{
+                            status_line = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",res.len(),res);
+                        }
+                    }
+                    status_line
                 } else if method == "GET" && path.starts_with("/files/") {
                     let argv = env::args().collect::<Vec<String>>();
                     let dir = argv[2].clone();
