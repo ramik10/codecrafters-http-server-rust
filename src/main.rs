@@ -165,14 +165,19 @@ fn handle_connection(mut stream:TcpStream){
                     println!("{status_line}");
                     status_line
                 } else if method == "GET" && path =="/user-agent" {
-                    let line2 = temp_lines[2];
+                    if close_connection==true{
+                        let line2 = temp_lines[3];
                     println!("{}", line2);
                     let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
                     let agent = parts2[1];
                     println!("agent: {}",agent);
-                    if close_connection==true{
                     format!("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
                     } else {
+                        let line2 = temp_lines[2];
+                    println!("{}", line2);
+                    let parts2: Vec<&str> = line2.split_ascii_whitespace().collect();
+                    let agent = parts2[1];
+                    println!("agent: {}",agent);
                     format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{}",agent.len(),agent)
                         
                     }
